@@ -1446,7 +1446,14 @@
 
             try {
                 const response = await fetch('/api/get-catalog');
-                globalProductsList = await response.json();
+                const rawProductsList = await response.json();
+
+                // FILTER OUT PRODUCTS WITH NO STOCK GLOBALLY
+                globalProductsList = rawProductsList.filter(product => {
+                    const productVariants = product.variants || [];
+                    const totalStock = productVariants.reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
+                    return totalStock > 0;
+                });
 
                 if (!globalProductsList || globalProductsList.length === 0) {
                     container.innerHTML = `<p class="loading-text">No hay productos disponibles todavía.</p>`;
@@ -1553,10 +1560,6 @@
             }
 
             productsToDisplay.forEach((product) => {
-                const productVariants = product.variants || [];
-                const totalStock = productVariants.reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
-                const isAgotado = totalStock <= 0;
-
                 const card = document.createElement('div');
                 card.className = 'product-card';
 
@@ -1565,7 +1568,6 @@
                 card.innerHTML = `
                     <div class="product-image-wrapper">
                         <img src="${displayImage}" alt="${product.name}">
-                        ${isAgotado ? '<div class="out-of-stock-overlay">Agotado</div>' : ''}
                     </div>
                     <div class="product-info">
                         <h4 class="product-name">${product.name}</h4>
