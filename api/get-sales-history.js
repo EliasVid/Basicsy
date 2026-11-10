@@ -1,4 +1,5 @@
 import { getRedisClient } from './_redis.js';
+import { normalizeSale } from './_time.js';
 import { verifyAdmin } from './_auth.js';
 
 export default async function handler(request, response) {
@@ -16,10 +17,12 @@ export default async function handler(request, response) {
   try {
     const redis = getRedisClient();
 
-    const sales = await redis.lrange('sales:history', 0, 49);
+    // Full history (newest first) so daily/monthly totals are complete;
+    // the page only renders the most recent rows in the table.
+    const sales = await redis.lrange('sales:history', 0, -1);
 
     const parsedSales = sales.map(item =>
-      typeof item === 'string' ? JSON.parse(item) : item
+      normalizeSale(typeof item === 'string' ? JSON.parse(item) : item)
     );
 
     return response.status(200).json(parsedSales);

@@ -1,5 +1,6 @@
 import { getRedisClient } from './_redis.js';
 import { verifyAdmin } from './_auth.js';
+import { storeDateISO, storeTimeString } from './_time.js';
 
 export default async function handler(request, response) {
   if (request.method !== 'POST') {
@@ -37,13 +38,11 @@ export default async function handler(request, response) {
 
     const newStock = await redis.decr(redisKey);
 
+    const now = new Date();
     const saleRecord = {
-      timestamp: new Date().toLocaleTimeString('es-CO', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      }),
-      date: new Date().toISOString().split('T')[0],
+      createdAt: now.toISOString(),
+      timestamp: storeTimeString(now),
+      date: storeDateISO(now),
       productId,
       name: request.body.productName || 'Prenda Básica',
       variantStr: `Talla ${size} - Color ${color}`,
@@ -54,7 +53,8 @@ export default async function handler(request, response) {
 
     return response.status(200).json({
       success: true,
-      newStock
+      newStock,
+      sale: saleRecord
     });
 
   } catch (error) {

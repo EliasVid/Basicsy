@@ -1,5 +1,29 @@
 let loadedCatalogData = [];
 let recentSalesLogs = [];
+const HISTORY_TABLE_LIMIT = 50;
+
+// The store operates in Colombia: always compute days/times in this zone,
+// regardless of the device's clock settings.
+const STORE_TZ = 'America/Bogota';
+
+function storeDateISO(date = new Date()) {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: STORE_TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(date);
+}
+
+// e.g. "lun, 9 nov 2026 · 07:15:32 p. m."
+function formatSaleDateTime(log) {
+    if (!log.createdAt) return [log.date, log.timestamp].filter(Boolean).join(' · ');
+    const instant = new Date(log.createdAt);
+    const day = instant.toLocaleDateString('es-CO', {
+        timeZone: STORE_TZ, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+    });
+    const time = instant.toLocaleTimeString('es-CO', {
+        timeZone: STORE_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    return `${day} · ${time}`;
+}
 
 export async function initSalesTabEngine() {
     const gridContainer = document.getElementById('salesGridContainer');
@@ -118,13 +142,14 @@ export function renderProductSalesPickerRow(product) {
                 });
 
                 if (response.ok) {
+                    const result = await response.json().catch(() => ({}));
                     const freshDate = new Date();
-                    recentSalesLogs.unshift({
-                        date: freshDate.toISOString().split('T')[0], 
-                        timestamp: freshDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                    recentSalesLogs.unshift(result.sale || {
+                        createdAt: freshDate.toISOString(),
+                        date: storeDateISO(freshDate),
                         name: pname,
                         variantStr: `Talla ${size} - Color ${color}`,
-                        finalPrice: parseFloat(price)
+                        price: parseFloat(price)
                     });
                     updateSalesDashboard();
 
@@ -155,7 +180,8 @@ export function renderSalesLedgerHistoryTable() {
         return;
     }
 
-    ledgerBody.innerHTML = recentSalesLogs.map((log, idx) => {
+    // Only show the most recent rows; indices still match the Redis list order
+    ledgerBody.innerHTML = recentSalesLogs.slice(0, HISTORY_TABLE_LIMIT).map((log, idx) => {
         const displayPrice = log.finalPrice !== undefined ? log.finalPrice : (log.price !== undefined ? log.price : 0);
         
         // Use an internal unique identifier from your database if available (like log.id), otherwise fallback to the array index
@@ -163,7 +189,7 @@ export function renderSalesLedgerHistoryTable() {
 
         return `
             <tr data-sale-id="${saleId}">
-                <td style="color:#666; font-size:13px;">${log.timestamp || ''}</td>
+                <td style="color:#666; font-size:13px; white-space:nowrap;">${formatSaleDateTime(log)}</td>
                 <td style="font-weight:bold;">${log.name || 'Prenda Básica'}</td>
                 <td><code style="background:#f5f5f5; padding:2px 6px; border-radius:4px; font-size:12px;">${log.variantStr || ''}</code></td>
                 <td style="color:var(--success-color); font-weight:bold;">$ ${Number(displayPrice).toLocaleString('es-CO')}</td>
@@ -222,31 +248,31 @@ export function renderSalesLedgerHistoryTable() {
 export function updateSalesDashboard() {
     const todayElement = document.getElementById('salesTodayValue');
     const selectedElement = document.getElementById('salesSelectedDateValue');
-    const totalElement = document.getElementById('salesTotalValue');
+    const monthElement = document.getElementById('salesMonthValue');
+    const monthLabelElement = document.getElementById('salesMonthLabel');
     
     // Safety check to ensure elements exist before running math
-    if (!todayElement || !selectedElement || !totalElement) return;
+    if (!todayElement || !selectedElement || !monthElement) return;
 
     const selectedDate = document.getElementById('salesDateFilter')?.value || ""; 
-    const todayISO = new Date().toISOString().split('T')[0];
+    const todayISO = storeDateISO();
 
     // Helper to safely read price formatting from client vs backend history
     const getSaleValue = (s) => Number(s.finalPrice !== undefined ? s.finalPrice : (s.price || 0));
 
     // Handle date checking normalization safely
     const getSaleDateISO = (s) => {
-        if (s.date) return s.date;
-        if (s.timestamp) {
-            try { return new Date(s.timestamp).toISOString().split('T')[0]; } catch { return ''; }
-        }
-        return '';
+        if (s.createdAt) return storeDateISO(new Date(s.createdAt));
+        return s.date || '';
     };
 
     const todaySales = recentSalesLogs
         .filter(s => getSaleDateISO(s) === todayISO)
         .reduce((sum, s) => sum + getSaleValue(s), 0);
 
-    const totalSales = recentSalesLogs
+    const currentMonth = todayISO.slice(0, 7); // YYYY-MM
+    const monthSales = recentSalesLogs
+        .filter(s => getSaleDateISO(s).startsWith(currentMonth))
         .reduce((sum, s) => sum + getSaleValue(s), 0);
 
     const selectedSales = recentSalesLogs
@@ -255,6 +281,10 @@ export function updateSalesDashboard() {
 
     // Update UI elements
     todayElement.textContent = `$ ${todaySales.toLocaleString('es-CO')}`;
-    totalElement.textContent = `$ ${totalSales.toLocaleString('es-CO')}`;
+    monthElement.textContent = `$ ${monthSales.toLocaleString('es-CO')}`;
+    if (monthLabelElement) {
+        const monthName = new Date().toLocaleDateString('es-CO', { timeZone: STORE_TZ, month: 'long' });
+        monthLabelElement.textContent = `Ventas de ${monthName}`;
+    }
     selectedElement.textContent = `$ ${selectedSales.toLocaleString('es-CO')}`;
 }
