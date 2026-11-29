@@ -1077,6 +1077,72 @@
         
         let addSelectedImages = [];
         let editSelectedImages = [];
+
+        // ===================== IMAGE UPLOAD HELPERS =====================
+        // Vercel functions reject request bodies over 4.5 MB, so images are
+        // resized/compressed in the browser before being sent to /api/upload.
+        const UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
+        const UPLOAD_MAX_DIMENSION = 2000;
+
+        function canvasToBlob(canvas, type, quality) {
+            return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+        }
+
+        async function compressImage(file) {
+            // Small files that are already web-friendly go up untouched
+            if (file.size <= 1024 * 1024 && file.type !== 'image/png') return file;
+
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(file);
+            } catch {
+                return file; // Browser can't decode it; let the server validate
+            }
+
+            const scale = Math.min(1, UPLOAD_MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(bitmap.width * scale);
+            canvas.height = Math.round(bitmap.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff'; // flatten PNG transparency for JPEG fallback
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close?.();
+
+            // Prefer WebP; fall back to JPEG where WebP encoding isn't supported (older Safari)
+            let type = 'image/webp';
+            let blob = await canvasToBlob(canvas, type, 0.85);
+            if (!blob || blob.type !== 'image/webp') {
+                type = 'image/jpeg';
+                blob = await canvasToBlob(canvas, type, 0.85);
+            }
+
+            for (let q = 0.75; blob && blob.size > UPLOAD_MAX_BYTES && q >= 0.45; q -= 0.1) {
+                blob = await canvasToBlob(canvas, type, q);
+            }
+
+            if (!blob || blob.size >= file.size) return file;
+
+            const ext = type === 'image/webp' ? 'webp' : 'jpg';
+            const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+            return new File([blob], `${baseName}.${ext}`, { type });
+        }
+
+        async function uploadImage(file) {
+            const compressed = await compressImage(file);
+            if (compressed.size > UPLOAD_MAX_BYTES) {
+                throw new Error(`La imagen "${file.name}" es demasiado grande incluso después de comprimirla.`);
+            }
+            const formData = new FormData();
+            formData.append("file", compressed);
+            const res = await fetch("/api/upload", { method: "POST", body: formData });
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || `Error al subir "${file.name}" (HTTP ${res.status}).`);
+            }
+            const data = await res.json();
+            return data.url;
+        }
         
         const sizeTemplates = {
             body: ['Unica', 'S', 'M', 'L'],
@@ -1486,15 +1552,7 @@
 
             try {
                 const finalUrls = await Promise.all(
-                    addSelectedImages.map(async (item) => {
-                        if (typeof item === 'string') return item; 
-                        const formData = new FormData();
-                        formData.append("file", item);
-                        const res = await fetch("/api/upload", { method: "POST", body: formData });
-                        if (!res.ok) throw new Error("Upload failed");
-                        const data = await res.json();
-                        return data.url;
-                    })
+                    addSelectedImages.map((item) => typeof item === 'string' ? item : uploadImage(item))
                 );
 
                 const payload = {
@@ -1534,7 +1592,7 @@
                 }
             } catch (err) {
                 console.error(err);
-                alert('Error de red al publicar producto.');
+                alert(`Error al publicar producto: ${err.message || 'Error de red.'}`);
                 if (document.getElementById('form-loading-overlay')) {
                     document.getElementById('form-loading-overlay').remove();
                 }
@@ -1587,15 +1645,7 @@
 
             try {
                 const finalUrls = await Promise.all(
-                    editSelectedImages.map(async (item) => {
-                        if (typeof item === 'string') return item; 
-                        const formData = new FormData();
-                        formData.append("file", item);
-                        const res = await fetch("/api/upload", { method: "POST", body: formData });
-                        if (!res.ok) throw new Error("Upload failed");
-                        const data = await res.json();
-                        return data.url;
-                    })
+                    editSelectedImages.map((item) => typeof item === 'string' ? item : uploadImage(item))
                 );
 
                 const payload = {
@@ -1629,7 +1679,7 @@
                 }
             } catch (err) {
                 console.error(err);
-                alert('Error de red al actualizar el producto.');
+                alert(`Error al actualizar el producto: ${err.message || 'Error de red.'}`);
                 if (document.getElementById('edit-loading-overlay')) {
                     document.getElementById('edit-loading-overlay').remove();
                 }
