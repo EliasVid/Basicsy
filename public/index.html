@@ -125,6 +125,10 @@
             color: #fff;
         }
 
+        .hero[hidden] {
+            display: none;
+        }
+
         .hero::before {
             content: '';
             position: absolute;
@@ -141,7 +145,8 @@
             padding: 0 20px;
         }
 
-        .hero-content h1 {
+        .hero-content h1,
+        .hero-content h2 {
             font-family: 'Higuen', serif;
             font-size: 3.5rem;
             font-weight: 400;
@@ -165,6 +170,17 @@
         .hero-btn:hover {
             background: #fff;
             color: #000;
+        }
+
+        /* --- CHRISTMAS DROP SECTION (same layout as the hero) --- */
+        .christmas-drop {
+            height: auto;
+            aspect-ratio: 16 / 9;
+            background: url("img/christmas-drop.jpg") no-repeat center 60%/cover;
+        }
+
+        .christmas-drop::before {
+            background: rgba(0, 0, 0, 0.35);
         }
 
         /* --- PRODUCT GRID SECTION --- */
@@ -193,7 +209,7 @@
         }
 
         .bg-image-2 {
-            background: url("img/top.PNG") no-repeat center center/cover;
+            background: url("img/top.jpeg") no-repeat center center/cover;
         }
 
         .bg-image-3 {
@@ -336,6 +352,13 @@
         }
 
         /* --- RESPONSIVE DESIGN --- */
+        @media (max-width: 1300px) {
+            .christmas-drop {
+                aspect-ratio: 4 / 3;
+                background-position: center 72%;
+            }
+        }
+
         @media (max-width: 900px) {
             .product-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -386,8 +409,15 @@
                 min-height: 280px;
             }
 
-            .hero-content h1 {
+            .hero-content h1,
+            .hero-content h2 {
                 font-size: 2.2rem;
+            }
+
+            .christmas-drop {
+                height: auto;
+                aspect-ratio: 8 / 9;
+                background-position: center bottom;
             }
 
             .product-grid {
@@ -418,7 +448,8 @@
             .logo {
                 font-size: 2rem;
             }
-            .hero-content h1 {
+            .hero-content h1,
+            .hero-content h2 {
                 font-size: 1.8rem;
             }
         }
@@ -446,27 +477,35 @@
             </div>
         </div>
         <nav class="main-nav">
-            <a href="index.html">Home</a>
-            <a href="catalog.html">Catálogo</a>
+            <a href="/">Home</a>
+            <a href="/catalog">Catálogo</a>
             <a href="#">Contact</a>
         </nav>
     </header>
 
-    <section class="hero">
+    <!-- Welcome banner hidden for now: remove the "hidden" attribute to show it again -->
+    <section class="hero" hidden>
         <div class="hero-content">
             <h1>¡Bienvenid@ a<br>Basicsy!</h1>
-            <a href="catalog.html" class="hero-btn">Comprar Aquí</a>
+            <a href="/catalog" class="hero-btn">Comprar Aquí</a>
+        </div>
+    </section>
+
+    <section class="hero christmas-drop">
+        <div class="hero-content">
+            <h2>Christmas<br>Drop</h2>
+            <a href="/catalog?category=christmas" class="hero-btn">Ver colección</a>
         </div>
     </section>
 
     <section class="product-grid">
-        <a href="catalog.html?category=body" class="grid-item bg-image-1">
+        <a href="/catalog?category=body" class="grid-item bg-image-1">
             <div class="grid-label">Bodys</div>
         </a>
-        <a href="catalog.html?category=top" class="grid-item bg-image-2">
+        <a href="/catalog?category=top" class="grid-item bg-image-2">
             <div class="grid-label">Tops</div>
         </a>
-        <a href="catalog.html?category=jean" class="grid-item bg-image-3 full-width">
+        <a href="/catalog?category=jean" class="grid-item bg-image-3 full-width">
             <div class="grid-label">Jeans</div>
         </a>
     </section>
@@ -503,7 +542,7 @@
             <div class="footer-column">
                 <h4>Menú</h4>
                 <ul>
-                    <li><a href="catalog.html">Comprar Todo</a></li>
+                    <li><a href="/catalog">Comprar Todo</a></li>
                     <li><a href="#">Devoluciones</a></li>
                     <li><a href="#">Contacto</a></li>
                 </ul>

@@ -1344,7 +1344,7 @@
         async function loadSalesTab() {
             const container = document.getElementById('salesTabContainer');
             if (container.dataset.loaded) return;
-            const html = await fetch('/partials/sales-tab.html');
+            const html = await fetch('/partials/sales-tab');
             container.innerHTML = await html.text();
             container.dataset.loaded = 'true';
             await initSalesTabEngine();

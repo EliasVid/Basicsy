@@ -1154,13 +1154,13 @@
                         target="_blank"><img src="img/instagram.png" alt="Instagram"></a>
                 </div>
             </div>
-            <div class="logo"><a href="index.html">Basicsy</a></div>
+            <div class="logo"><a href="/">Basicsy</a></div>
             <div class="top-right-nav">
                 <div class="cart-trigger-btn" id="cartGlobalTrigger">Carrito (<span id="cartCountLabel">0</span>)</div>
             </div>
         </div>
         <nav class="main-nav">
-            <a href="index.html">Inicio</a>
+            <a href="/">Inicio</a>
             <a href="#" class="active">Catálogo</a>
             <a href="#">Contacto</a>
         </nav>
@@ -1179,6 +1179,7 @@
                 <h3>Explorar por</h3>
                 <ul class="filter-list" id="categoryFilterMenu">
                     <li><a data-category="all" class="active">Todos</a></li>
+                    <li><a data-category="christmas">Christmas Drop</a></li>
                     <li><a data-category="body">Bodys</a></li>
                     <li><a data-category="jean">Jeans</a></li>
                     <li><a data-category="top">Tops</a></li>
@@ -1294,6 +1295,22 @@
         let shoppingCart = [];
         
         let currentCategory = 'all';
+
+        // Products in the "Christmas Drop" section (by id, since names can repeat)
+        const CHRISTMAS_DROP_IDS = [
+            '1797023580727', // Top Elisa
+            '1797179988211', // Top Issa
+            '1797181306337', // Body Sofía
+            '1797181409528', // Body Anahí
+            '1797265716986', // Top serena
+            '1797265837588', // Top rose
+            '1797265962553', // Top Venus
+            '1797266400390', // Body iris
+            '1797266591773', // Body Gabriela
+            '1797266656401', // Body Manuela
+            '1797266873788', // Body alba
+            '1797266969583', // Body Paula
+        ];
 
         // Dynamic helper to match raw hex strings into localized human titles
         function getColorName(hex) {
@@ -1551,7 +1568,9 @@
 
             let filtered = globalProductsList;
 
-            if (currentCategory !== 'all') {
+            if (currentCategory === 'christmas') {
+                filtered = filtered.filter(product => CHRISTMAS_DROP_IDS.includes(product.id));
+            } else if (currentCategory !== 'all') {
                 filtered = filtered.filter(product => {
                     return product.category && product.category.toLowerCase().trim() === currentCategory;
                 });
