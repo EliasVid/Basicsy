@@ -344,6 +344,36 @@
             display: block;
         }
 
+        /* Available colors (tops & bodys) / sizes (jeans) under the price */
+        .product-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 8px;
+            list-style: none;
+        }
+
+        .product-color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 1px solid #ccc;
+        }
+
+        .product-size-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            line-height: 1;
+            color: #333;
+        }
+
         .loading-text {
             grid-column: 1 / -1;
             text-align: center;
@@ -942,6 +972,22 @@
                 font-size: 0.72rem;
             }
 
+            .product-options {
+                gap: 5px;
+                margin-top: 6px;
+            }
+
+            .product-color-dot {
+                width: 13px;
+                height: 13px;
+            }
+
+            .product-size-dot {
+                width: 23px;
+                height: 23px;
+                font-size: 0.66rem;
+            }
+
             .catalog-title h1 {
                 font-size: 1.2rem;
             }
@@ -1287,7 +1333,9 @@
                 '#5f485a': 'uva',
                 '#f5e8d2': 'crema',
                 '#560530': 'vino',
-                '#ad3f00': 'naranja'
+                '#ad3f00': 'naranja',
+                '#b51a00': 'rojo',
+                "#0e544b": 'verde oscuro'
             };
             return colorMap[cleanHex] || 'personalizado';
         }
@@ -1554,6 +1602,39 @@
         }
 
 
+        // Circles under the price: in-stock sizes for jeans, in-stock colors for tops & bodys
+        function createProductOptions(product) {
+            const category = (product.category || '').toLowerCase().trim();
+            const inStock = (product.variants || []).filter(v => v.stock > 0);
+            const list = document.createElement('ul');
+            list.className = 'product-options';
+
+            if (category === 'jean') {
+                list.setAttribute('aria-label', 'Tallas disponibles');
+                const sizes = [...new Set(inStock.map(v => v.size))].sort((a, b) => Number(a) - Number(b));
+                sizes.forEach(size => {
+                    const dot = document.createElement('li');
+                    dot.className = 'product-size-dot';
+                    dot.textContent = size;
+                    list.appendChild(dot);
+                });
+            } else if (category === 'top' || category === 'body') {
+                list.setAttribute('aria-label', 'Colores disponibles');
+                const colors = [...new Set(inStock.map(v => v.color.toLowerCase()))];
+                colors.forEach(colorHex => {
+                    const dot = document.createElement('li');
+                    const colorName = getColorName(colorHex);
+                    dot.className = 'product-color-dot';
+                    dot.style.backgroundColor = colorHex;
+                    dot.title = colorName;
+                    dot.setAttribute('aria-label', colorName);
+                    list.appendChild(dot);
+                });
+            }
+
+            return list.children.length > 0 ? list : null;
+        }
+
         function renderProducts(productsToDisplay) {
             const container = document.getElementById('catalogContainer');
             container.innerHTML = '';
@@ -1578,6 +1659,9 @@
                         <span class="product-price">$ ${product.price.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</span>
                     </div>
                 `;
+
+                const options = createProductOptions(product);
+                if (options) card.querySelector('.product-info').appendChild(options);
 
                 card.addEventListener('click', () => {
                     openProductQuickView(product);
