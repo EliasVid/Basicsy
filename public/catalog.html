@@ -818,6 +818,129 @@
             background: #333;
         }
 
+        /* --- CHECKOUT STEP (address & payment, inside the cart drawer) --- */
+        .cart-header-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkout-back-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            margin: -8px 0 -8px -12px;
+            background: none;
+            border: none;
+            color: #000;
+            cursor: pointer;
+        }
+
+        .checkout-form,
+        #sendOrderBtn {
+            display: none;
+        }
+
+        .cart-drawer.checkout-step .checkout-back-btn,
+        .cart-drawer.checkout-step #sendOrderBtn {
+            display: flex;
+        }
+
+        .cart-drawer.checkout-step .checkout-form {
+            display: block;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .cart-drawer.checkout-step .cart-items-scroll-area,
+        .cart-drawer.checkout-step #whatsappCheckoutTriggerBtn {
+            display: none;
+        }
+
+        .checkout-field {
+            border: none;
+            margin-bottom: 24px;
+        }
+
+        .checkout-label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            color: #222;
+            margin-bottom: 8px;
+        }
+
+        .checkout-input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #fff;
+            color: #111;
+            font-family: inherit;
+            font-size: 16px; /* below 16px iOS zooms in on focus */
+        }
+
+        .checkout-input::placeholder {
+            color: #767676;
+        }
+
+        .checkout-input:focus {
+            outline: none;
+            border-color: #000;
+            box-shadow: 0 0 0 1px #000;
+        }
+
+        .checkout-input[aria-invalid="true"] {
+            border-color: #cc0000;
+        }
+
+        .payment-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .payment-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 50px;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+            color: #111;
+            cursor: pointer;
+        }
+
+        .payment-option input {
+            width: 18px;
+            height: 18px;
+            accent-color: #000;
+        }
+
+        .payment-option:has(input:checked) {
+            border-color: #000;
+            box-shadow: 0 0 0 1px #000;
+        }
+
+        .checkout-error {
+            color: #cc0000;
+            font-size: 0.85rem;
+            margin-top: 6px;
+        }
+
+        .checkout-error:empty {
+            display: none;
+        }
+
         /* --- RESPONSIVE MEDIA QUERIES --- */
         @media (max-width: 900px) {
             .top-bar {
@@ -1264,12 +1387,46 @@
     <div class="cart-overlay" id="cartOverlayComponent">
         <div class="cart-drawer">
             <div class="cart-drawer-header">
-                <h2>Tu Carrito</h2>
+                <div class="cart-header-title">
+                    <button type="button" class="checkout-back-btn" id="checkoutBackBtn" aria-label="Volver al carrito">
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                    </button>
+                    <h2 id="cartDrawerTitle">Tu Carrito</h2>
+                </div>
                 <button class="cart-close-trigger" id="cartCloseBtn">✕</button>
             </div>
 
             <div class="cart-items-scroll-area" id="cartItemsContainer">
             </div>
+
+            <form class="checkout-form" id="checkoutForm" novalidate>
+                <div class="checkout-field">
+                    <label class="checkout-label" for="checkoutAddress">Dirección</label>
+                    <input class="checkout-input" id="checkoutAddress" type="text" autocomplete="street-address"
+                        placeholder="Calle, número y apto" aria-describedby="checkoutAddressError">
+                    <p class="checkout-error" id="checkoutAddressError" role="alert"></p>
+                </div>
+
+                <div class="checkout-field">
+                    <label class="checkout-label" for="checkoutNeighborhood">Barrio</label>
+                    <input class="checkout-input" id="checkoutNeighborhood" type="text" autocomplete="address-level3"
+                        aria-describedby="checkoutNeighborhoodError">
+                    <p class="checkout-error" id="checkoutNeighborhoodError" role="alert"></p>
+                </div>
+
+                <div class="checkout-field">
+                    <label class="checkout-label" for="checkoutCity">Ciudad</label>
+                    <input class="checkout-input" id="checkoutCity" type="text" autocomplete="address-level2"
+                        aria-describedby="checkoutCityError">
+                    <p class="checkout-error" id="checkoutCityError" role="alert"></p>
+                </div>
+
+                <fieldset class="checkout-field" aria-describedby="checkoutPaymentError">
+                    <legend class="checkout-label">Método de pago</legend>
+                    <div class="payment-options" id="paymentOptions"></div>
+                    <p class="checkout-error" id="checkoutPaymentError" role="alert"></p>
+                </fieldset>
+            </form>
 
             <div class="cart-drawer-footer">
                 <div class="cart-summary-total-row">
@@ -1278,6 +1435,9 @@
                 </div>
                 <button class="whatsapp-checkout-btn" id="whatsappCheckoutTriggerBtn">
                     Confirmar pedido por WhatsApp
+                </button>
+                <button type="submit" form="checkoutForm" class="whatsapp-checkout-btn" id="sendOrderBtn">
+                    Enviar pedido por WhatsApp
                 </button>
             </div>
         </div>
@@ -1295,6 +1455,9 @@
         let shoppingCart = [];
         
         let currentCategory = 'all';
+
+        // Payment methods offered at checkout
+        const PAYMENT_METHODS = ['Transferencia', 'Efectivo'];
 
         // Products in the "Christmas Drop" section (by id, since names can repeat)
         const CHRISTMAS_DROP_IDS = [
@@ -1471,6 +1634,7 @@
         }
 
         function openCartDrawer() {
+            showCartStep();
             document.getElementById('cartOverlayComponent').classList.add('active');
         }
 
@@ -1478,13 +1642,61 @@
             document.getElementById('cartOverlayComponent').classList.remove('active');
         }
 
-        // --- WHATSAPP ORDER PROCESSING INTERACTION GATEWAY ---
-        function executeWhatsAppCheckoutRedirect() {
+        // --- CHECKOUT STEP: ADDRESS & PAYMENT METHOD ---
+        function renderPaymentOptions() {
+            document.getElementById('paymentOptions').innerHTML = PAYMENT_METHODS.map(method => `
+                <label class="payment-option">
+                    <input type="radio" name="paymentMethod" value="${method}">
+                    ${method}
+                </label>
+            `).join('');
+        }
+
+        function showCartStep() {
+            document.querySelector('.cart-drawer').classList.remove('checkout-step');
+            document.getElementById('cartDrawerTitle').innerText = 'Tu Carrito';
+        }
+
+        function showCheckoutStep() {
             if (shoppingCart.length === 0) {
                 alert("Tu carrito de compras está vacío.");
                 return;
             }
+            document.querySelector('.cart-drawer').classList.add('checkout-step');
+            document.getElementById('cartDrawerTitle').innerText = 'Datos de entrega';
+        }
 
+        function setCheckoutError(errorId, message, input) {
+            document.getElementById(errorId).innerText = message;
+            if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
+        }
+
+        function submitCheckout(e) {
+            e.preventDefault();
+
+            const addressInput = document.getElementById('checkoutAddress');
+            const neighborhoodInput = document.getElementById('checkoutNeighborhood');
+            const cityInput = document.getElementById('checkoutCity');
+            const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked');
+            const address = addressInput.value.trim();
+            const neighborhood = neighborhoodInput.value.trim();
+            const city = cityInput.value.trim();
+
+            setCheckoutError('checkoutAddressError', address ? '' : 'Escribe tu dirección de entrega.', addressInput);
+            setCheckoutError('checkoutNeighborhoodError', neighborhood ? '' : 'Escribe tu barrio.', neighborhoodInput);
+            setCheckoutError('checkoutCityError', city ? '' : 'Escribe tu ciudad.', cityInput);
+            setCheckoutError('checkoutPaymentError', selectedPayment ? '' : 'Elige un método de pago.');
+
+            if (!address) return addressInput.focus();
+            if (!neighborhood) return neighborhoodInput.focus();
+            if (!city) return cityInput.focus();
+            if (!selectedPayment) return document.querySelector('input[name="paymentMethod"]').focus();
+
+            executeWhatsAppCheckoutRedirect({ address, neighborhood, city, paymentMethod: selectedPayment.value });
+        }
+
+        // --- WHATSAPP ORDER PROCESSING INTERACTION GATEWAY ---
+        function executeWhatsAppCheckoutRedirect({ address, neighborhood, city, paymentMethod }) {
             let messageBody = `¡Hola Basicsy! 👋 Quisiera realizar el siguiente pedido:\n\n`;
             let operationalTotal = 0;
 
@@ -1501,7 +1713,11 @@
 
             messageBody += `=========================\n`;
             messageBody += `*Total del Pedido:* $${operationalTotal.toLocaleString('es-CO')} COP\n\n`;
-            messageBody += `¿Me podrían confirmar la disponibilidad de las prendas para acordar el método de pago y envío? ✨`;
+            messageBody += `*Dirección:* ${address}\n`;
+            messageBody += `*Barrio:* ${neighborhood}\n`;
+            messageBody += `*Ciudad:* ${city}\n`;
+            messageBody += `*Método de pago:* ${paymentMethod}\n\n`;
+            messageBody += `¿Me podrían confirmar la disponibilidad de las prendas y el envío? ✨`;
 
             const targetLineNumber = "573046510623"; // Replace this with your store's WhatsApp number
             const encodedString = encodeURIComponent(messageBody);
@@ -1890,7 +2106,16 @@
             if (e.target.id === 'cartOverlayComponent') closeCartDrawer();
         });
 
-        document.getElementById('whatsappCheckoutTriggerBtn').addEventListener('click', executeWhatsAppCheckoutRedirect);
+        document.getElementById('whatsappCheckoutTriggerBtn').addEventListener('click', showCheckoutStep);
+        document.getElementById('checkoutBackBtn').addEventListener('click', showCartStep);
+        document.getElementById('checkoutForm').addEventListener('submit', submitCheckout);
+
+        // Clear each error as soon as the customer fixes it
+        [['checkoutAddress', 'checkoutAddressError'], ['checkoutNeighborhood', 'checkoutNeighborhoodError'], ['checkoutCity', 'checkoutCityError']].forEach(([inputId, errorId]) => {
+            const input = document.getElementById(inputId);
+            input.addEventListener('input', () => setCheckoutError(errorId, '', input));
+        });
+        document.getElementById('paymentOptions').addEventListener('change', () => setCheckoutError('checkoutPaymentError', ''));
 
 
         // --- IMAGE ZOOM LOGIC ---
@@ -1925,6 +2150,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             loadStorefrontCatalog();
             loadCartFromStorage();
+            renderPaymentOptions();
         });
     </script>
 </body>
