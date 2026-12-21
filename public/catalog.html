@@ -901,13 +901,13 @@
             border-color: #cc0000;
         }
 
-        .payment-options {
+        .checkout-options {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 10px;
         }
 
-        .payment-option {
+        .checkout-option {
             display: flex;
             align-items: center;
             gap: 10px;
@@ -920,15 +920,36 @@
             cursor: pointer;
         }
 
-        .payment-option input {
+        .checkout-option input {
             width: 18px;
             height: 18px;
             accent-color: #000;
         }
 
-        .payment-option:has(input:checked) {
+        .checkout-option:has(input:checked) {
             border-color: #000;
             box-shadow: 0 0 0 1px #000;
+        }
+
+        /* "Pasar a recoger" needs the wider column to stay on one line */
+        #deliveryOptions {
+            grid-template-columns: minmax(max-content, 2fr) 3fr;
+        }
+
+        .checkout-field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .pickup-note {
+            padding: 14px;
+            margin-bottom: 24px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            color: #111;
+            font-size: 1rem;
+            line-height: 1.5;
         }
 
         .checkout-error {
@@ -1400,30 +1421,52 @@
             </div>
 
             <form class="checkout-form" id="checkoutForm" novalidate>
-                <div class="checkout-field">
-                    <label class="checkout-label" for="checkoutAddress">Dirección</label>
-                    <input class="checkout-input" id="checkoutAddress" type="text" autocomplete="street-address"
-                        placeholder="Calle, número y apto" aria-describedby="checkoutAddressError">
-                    <p class="checkout-error" id="checkoutAddressError" role="alert"></p>
-                </div>
+                <fieldset class="checkout-field">
+                    <legend class="checkout-label">Tipo de entrega</legend>
+                    <div class="checkout-options" id="deliveryOptions">
+                        <label class="checkout-option">
+                            <input type="radio" name="deliveryType" value="delivery" checked>
+                            Domicilio
+                        </label>
+                        <label class="checkout-option">
+                            <input type="radio" name="deliveryType" value="pickup">
+                            Pasar a recoger
+                        </label>
+                    </div>
+                </fieldset>
 
-                <div class="checkout-field">
-                    <label class="checkout-label" for="checkoutNeighborhood">Barrio</label>
-                    <input class="checkout-input" id="checkoutNeighborhood" type="text" autocomplete="address-level3"
-                        aria-describedby="checkoutNeighborhoodError">
-                    <p class="checkout-error" id="checkoutNeighborhoodError" role="alert"></p>
-                </div>
+                <p class="pickup-note" id="pickupNote" hidden>
+                    Se recoge en el barrio Caracolí, en Montería. Te damos la dirección exacta por WhatsApp.
+                </p>
 
-                <div class="checkout-field">
-                    <label class="checkout-label" for="checkoutCity">Ciudad</label>
-                    <input class="checkout-input" id="checkoutCity" type="text" autocomplete="address-level2"
-                        aria-describedby="checkoutCityError">
-                    <p class="checkout-error" id="checkoutCityError" role="alert"></p>
+                <div id="deliveryFields">
+                    <div class="checkout-field">
+                        <label class="checkout-label" for="checkoutAddress">Dirección</label>
+                        <input class="checkout-input" id="checkoutAddress" type="text" autocomplete="street-address"
+                            placeholder="Calle, número y apto" aria-describedby="checkoutAddressError">
+                        <p class="checkout-error" id="checkoutAddressError" role="alert"></p>
+                    </div>
+
+                    <div class="checkout-field-row">
+                        <div class="checkout-field">
+                            <label class="checkout-label" for="checkoutNeighborhood">Barrio</label>
+                            <input class="checkout-input" id="checkoutNeighborhood" type="text" autocomplete="address-level3"
+                                aria-describedby="checkoutNeighborhoodError">
+                            <p class="checkout-error" id="checkoutNeighborhoodError" role="alert"></p>
+                        </div>
+
+                        <div class="checkout-field">
+                            <label class="checkout-label" for="checkoutCity">Ciudad</label>
+                            <input class="checkout-input" id="checkoutCity" type="text" autocomplete="address-level2"
+                                aria-describedby="checkoutCityError">
+                            <p class="checkout-error" id="checkoutCityError" role="alert"></p>
+                        </div>
+                    </div>
                 </div>
 
                 <fieldset class="checkout-field" aria-describedby="checkoutPaymentError">
                     <legend class="checkout-label">Método de pago</legend>
-                    <div class="payment-options" id="paymentOptions"></div>
+                    <div class="checkout-options" id="paymentOptions"></div>
                     <p class="checkout-error" id="checkoutPaymentError" role="alert"></p>
                 </fieldset>
             </form>
@@ -1645,7 +1688,7 @@
         // --- CHECKOUT STEP: ADDRESS & PAYMENT METHOD ---
         function renderPaymentOptions() {
             document.getElementById('paymentOptions').innerHTML = PAYMENT_METHODS.map(method => `
-                <label class="payment-option">
+                <label class="checkout-option">
                     <input type="radio" name="paymentMethod" value="${method}">
                     ${method}
                 </label>
@@ -1671,9 +1714,20 @@
             if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
         }
 
+        function isPickupSelected() {
+            return document.querySelector('input[name="deliveryType"]:checked').value === 'pickup';
+        }
+
+        function updateDeliveryType() {
+            const isPickup = isPickupSelected();
+            document.getElementById('deliveryFields').hidden = isPickup;
+            document.getElementById('pickupNote').hidden = !isPickup;
+        }
+
         function submitCheckout(e) {
             e.preventDefault();
 
+            const isPickup = isPickupSelected();
             const addressInput = document.getElementById('checkoutAddress');
             const neighborhoodInput = document.getElementById('checkoutNeighborhood');
             const cityInput = document.getElementById('checkoutCity');
@@ -1682,22 +1736,23 @@
             const neighborhood = neighborhoodInput.value.trim();
             const city = cityInput.value.trim();
 
-            setCheckoutError('checkoutAddressError', address ? '' : 'Escribe tu dirección de entrega.', addressInput);
-            setCheckoutError('checkoutNeighborhoodError', neighborhood ? '' : 'Escribe tu barrio.', neighborhoodInput);
-            setCheckoutError('checkoutCityError', city ? '' : 'Escribe tu ciudad.', cityInput);
+            setCheckoutError('checkoutAddressError', isPickup || address ? '' : 'Escribe tu dirección de entrega.', addressInput);
+            setCheckoutError('checkoutNeighborhoodError', isPickup || neighborhood ? '' : 'Escribe tu barrio.', neighborhoodInput);
+            setCheckoutError('checkoutCityError', isPickup || city ? '' : 'Escribe tu ciudad.', cityInput);
             setCheckoutError('checkoutPaymentError', selectedPayment ? '' : 'Elige un método de pago.');
 
-            if (!address) return addressInput.focus();
-            if (!neighborhood) return neighborhoodInput.focus();
-            if (!city) return cityInput.focus();
+            if (!isPickup && !address) return addressInput.focus();
+            if (!isPickup && !neighborhood) return neighborhoodInput.focus();
+            if (!isPickup && !city) return cityInput.focus();
             if (!selectedPayment) return document.querySelector('input[name="paymentMethod"]').focus();
 
-            executeWhatsAppCheckoutRedirect({ address, neighborhood, city, paymentMethod: selectedPayment.value });
+            executeWhatsAppCheckoutRedirect({ isPickup, address, neighborhood, city, paymentMethod: selectedPayment.value });
         }
 
         // --- WHATSAPP ORDER PROCESSING INTERACTION GATEWAY ---
-        function executeWhatsAppCheckoutRedirect({ address, neighborhood, city, paymentMethod }) {
-            let messageBody = `¡Hola Basicsy! 👋 Quisiera realizar el siguiente pedido:\n\n`;
+        function executeWhatsAppCheckoutRedirect({ isPickup, address, neighborhood, city, paymentMethod }) {
+            let messageBody = isPickup ? `🏪 *PASA A RECOGER* 🏪\n\n` : `🛵 *DOMICILIO* 🛵\n\n`;
+            messageBody += `¡Hola Basicsy! 👋 Quisiera realizar el siguiente pedido:\n\n`;
             let operationalTotal = 0;
 
             shoppingCart.forEach((item, index) => {
@@ -1713,11 +1768,15 @@
 
             messageBody += `=========================\n`;
             messageBody += `*Total del Pedido:* $${operationalTotal.toLocaleString('es-CO')} COP\n\n`;
-            messageBody += `*Dirección:* ${address}\n`;
-            messageBody += `*Barrio:* ${neighborhood}\n`;
-            messageBody += `*Ciudad:* ${city}\n`;
+            if (!isPickup) {
+                messageBody += `*Dirección:* ${address}\n`;
+                messageBody += `*Barrio:* ${neighborhood}\n`;
+                messageBody += `*Ciudad:* ${city}\n`;
+            }
             messageBody += `*Método de pago:* ${paymentMethod}\n\n`;
-            messageBody += `¿Me podrían confirmar la disponibilidad de las prendas y el envío? ✨`;
+            messageBody += isPickup
+                ? `¿Me podrían confirmar la disponibilidad de las prendas y la dirección exacta para recoger? ✨`
+                : `¿Me podrían confirmar la disponibilidad de las prendas y el envío? ✨`;
 
             const targetLineNumber = "573046510623"; // Replace this with your store's WhatsApp number
             const encodedString = encodeURIComponent(messageBody);
@@ -2110,6 +2169,8 @@
         document.getElementById('checkoutBackBtn').addEventListener('click', showCartStep);
         document.getElementById('checkoutForm').addEventListener('submit', submitCheckout);
 
+        document.getElementById('deliveryOptions').addEventListener('change', updateDeliveryType);
+
         // Clear each error as soon as the customer fixes it
         [['checkoutAddress', 'checkoutAddressError'], ['checkoutNeighborhood', 'checkoutNeighborhoodError'], ['checkoutCity', 'checkoutCityError']].forEach(([inputId, errorId]) => {
             const input = document.getElementById(inputId);
@@ -2151,6 +2212,7 @@
             loadStorefrontCatalog();
             loadCartFromStorage();
             renderPaymentOptions();
+            updateDeliveryType(); // browsers may restore the previous choice on reload
         });
     </script>
 </body>
