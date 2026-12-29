@@ -125,10 +125,6 @@
             color: #fff;
         }
 
-        .hero[hidden] {
-            display: none;
-        }
-
         .hero::before {
             content: '';
             position: absolute;
@@ -145,8 +141,7 @@
             padding: 0 20px;
         }
 
-        .hero-content h1,
-        .hero-content h2 {
+        .hero-content h1 {
             font-family: 'Higuen', serif;
             font-size: 3.5rem;
             font-weight: 400;
@@ -170,17 +165,6 @@
         .hero-btn:hover {
             background: #fff;
             color: #000;
-        }
-
-        /* --- CHRISTMAS DROP SECTION (same layout as the hero) --- */
-        .christmas-drop {
-            height: auto;
-            aspect-ratio: 16 / 9;
-            background: url("img/christmas-drop.jpg") no-repeat center 60%/cover;
-        }
-
-        .christmas-drop::before {
-            background: rgba(0, 0, 0, 0.35);
         }
 
         /* --- PRODUCT GRID SECTION --- */
@@ -213,7 +197,7 @@
         }
 
         .bg-image-3 {
-            background: url("img/jeans.png") no-repeat center center/cover;
+            background: url("img/jeans.jpeg") no-repeat center center/cover;
         }
 
         .grid-label {
@@ -352,13 +336,6 @@
         }
 
         /* --- RESPONSIVE DESIGN --- */
-        @media (max-width: 1300px) {
-            .christmas-drop {
-                aspect-ratio: 4 / 3;
-                background-position: center 72%;
-            }
-        }
-
         @media (max-width: 900px) {
             .product-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -409,15 +386,8 @@
                 min-height: 280px;
             }
 
-            .hero-content h1,
-            .hero-content h2 {
+            .hero-content h1 {
                 font-size: 2.2rem;
-            }
-
-            .christmas-drop {
-                height: auto;
-                aspect-ratio: 8 / 9;
-                background-position: center bottom;
             }
 
             .product-grid {
@@ -448,8 +418,7 @@
             .logo {
                 font-size: 2rem;
             }
-            .hero-content h1,
-            .hero-content h2 {
+            .hero-content h1 {
                 font-size: 1.8rem;
             }
         }
@@ -483,18 +452,10 @@
         </nav>
     </header>
 
-    <!-- Welcome banner hidden for now: remove the "hidden" attribute to show it again -->
-    <section class="hero" hidden>
+    <section class="hero">
         <div class="hero-content">
             <h1>¡Bienvenid@ a<br>Basicsy!</h1>
             <a href="/catalog" class="hero-btn">Comprar Aquí</a>
-        </div>
-    </section>
-
-    <section class="hero christmas-drop">
-        <div class="hero-content">
-            <h2>Christmas<br>Drop</h2>
-            <a href="/catalog?category=christmas" class="hero-btn">Ver colección</a>
         </div>
     </section>
 

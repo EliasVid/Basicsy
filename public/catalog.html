@@ -796,6 +796,20 @@
             color: #000;
         }
 
+        .cart-summary-total-row.cart-summary-detail {
+            margin-bottom: 10px;
+        }
+
+        .cart-summary-total-row.cart-summary-detail span,
+        .cart-summary-total-row.cart-summary-detail strong {
+            font-size: 0.85rem;
+            font-weight: normal;
+        }
+
+        .cart-summary-total-row[hidden] {
+            display: none;
+        }
+
         .whatsapp-checkout-btn {
             background: #000;
             color: #fff;
@@ -936,10 +950,51 @@
             grid-template-columns: minmax(max-content, 2fr) 3fr;
         }
 
-        .checkout-field-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+        .neighborhood-combobox {
+            position: relative;
+        }
+
+        .neighborhood-list {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 10;
+            max-height: 230px;
+            overflow-y: auto;
+            list-style: none;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .neighborhood-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            min-height: 44px;
+            padding: 10px 14px;
+            color: #111;
+            cursor: pointer;
+        }
+
+        .neighborhood-option:hover,
+        .neighborhood-option[aria-selected="true"] {
+            background: #f0f0f0;
+        }
+
+        .neighborhood-option span:last-child {
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .checkout-hint {
+            color: #555;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            margin-top: 6px;
         }
 
         .pickup-note {
@@ -1323,7 +1378,6 @@
                 <h3>Explorar por</h3>
                 <ul class="filter-list" id="categoryFilterMenu">
                     <li><a data-category="all" class="active">Todos</a></li>
-                    <li><a data-category="christmas">Christmas Drop</a></li>
                     <li><a data-category="body">Bodys</a></li>
                     <li><a data-category="jean">Jeans</a></li>
                     <li><a data-category="top">Tops</a></li>
@@ -1461,20 +1515,26 @@
                         <p class="checkout-error" id="checkoutAddressError" role="alert"></p>
                     </div>
 
-                    <div class="checkout-field-row">
-                        <div class="checkout-field">
-                            <label class="checkout-label" for="checkoutNeighborhood">Barrio</label>
-                            <input class="checkout-input" id="checkoutNeighborhood" type="text" autocomplete="address-level3"
-                                aria-describedby="checkoutNeighborhoodError">
-                            <p class="checkout-error" id="checkoutNeighborhoodError" role="alert"></p>
+                    <div class="checkout-field">
+                        <label class="checkout-label" for="checkoutNeighborhood">Barrio</label>
+                        <div class="neighborhood-combobox">
+                            <input class="checkout-input" id="checkoutNeighborhood" type="text" autocomplete="off"
+                                placeholder="Escribe o elige tu barrio" role="combobox" aria-autocomplete="list"
+                                aria-expanded="false" aria-controls="neighborhoodList"
+                                aria-describedby="checkoutNeighborhoodError neighborhoodHint">
+                            <ul class="neighborhood-list" id="neighborhoodList" role="listbox" aria-label="Barrios" hidden></ul>
                         </div>
+                        <p class="checkout-hint" id="neighborhoodHint" hidden>
+                            Te confirmamos el valor del domicilio por WhatsApp.
+                        </p>
+                        <p class="checkout-error" id="checkoutNeighborhoodError" role="alert"></p>
+                    </div>
 
-                        <div class="checkout-field">
-                            <label class="checkout-label" for="checkoutCity">Ciudad</label>
-                            <input class="checkout-input" id="checkoutCity" type="text" autocomplete="address-level2"
-                                aria-describedby="checkoutCityError">
-                            <p class="checkout-error" id="checkoutCityError" role="alert"></p>
-                        </div>
+                    <div class="checkout-field">
+                        <label class="checkout-label" for="checkoutCity">Ciudad</label>
+                        <input class="checkout-input" id="checkoutCity" type="text" autocomplete="address-level2"
+                            aria-describedby="checkoutCityError">
+                        <p class="checkout-error" id="checkoutCityError" role="alert"></p>
                     </div>
                 </div>
 
@@ -1486,8 +1546,16 @@
             </form>
 
             <div class="cart-drawer-footer">
+                <div class="cart-summary-total-row cart-summary-detail" id="productsSubtotalRow" hidden>
+                    <span>Productos:</span>
+                    <strong id="productsSubtotalDisplay"></strong>
+                </div>
+                <div class="cart-summary-total-row cart-summary-detail" id="deliveryFeeRow" hidden>
+                    <span>Domicilio:</span>
+                    <strong id="deliveryFeeDisplay"></strong>
+                </div>
                 <div class="cart-summary-total-row">
-                    <span>Total estimado:</span>
+                    <span id="cartTotalLabel">Total estimado:</span>
                     <strong id="cartSubtotalDisplay">$ 0.00</strong>
                 </div>
                 <button class="whatsapp-checkout-btn" id="whatsappCheckoutTriggerBtn">
@@ -1516,20 +1584,57 @@
         // Payment methods offered at checkout
         const PAYMENT_METHODS = ['Transferencia', 'Efectivo'];
 
-        // Products in the "Christmas Drop" section (by id, since names can repeat)
-        const CHRISTMAS_DROP_IDS = [
-            '1797023580727', // Top Elisa
-            '1797179988211', // Top Issa
-            '1797181306337', // Body Sofía
-            '1797181409528', // Body Anahí
-            '1797265716986', // Top serena
-            '1797265837588', // Top rose
-            '1797265962553', // Top Venus
-            '1797266400390', // Body iris
-            '1797266591773', // Body Gabriela
-            '1797266656401', // Body Manuela
-            '1797266873788', // Body alba
-            '1797266969583', // Body Paula
+        // Delivery fee (COP) for each neighborhood in Montería
+        const DELIVERY_NEIGHBORHOODS = [
+            { name: 'Alamedas del Sinú', fee: 7000 },
+            { name: 'Buenavista', fee: 6000 },
+            { name: 'Campo Alegre', fee: 6000 },
+            { name: 'Casita Nueva', fee: 6000 },
+            { name: 'Centro', fee: 6000 },
+            { name: 'Colón', fee: 6000 },
+            { name: 'Costa de Oro', fee: 7000 },
+            { name: 'El Amparo', fee: 5000 },
+            { name: 'El Bosque', fee: 9000 },
+            { name: 'El Edén', fee: 7000 },
+            { name: 'El Dorado', fee: 6000 },
+            { name: 'El Prado', fee: 7000 },
+            { name: 'El Tambo', fee: 7000 },
+            { name: 'La Castellana', fee: 7000 },
+            { name: 'La Coquera', fee: 6000 },
+            { name: 'La Esmeralda', fee: 6000 },
+            { name: 'La Esperanza', fee: 6000 },
+            { name: 'La Floresta', fee: 7000 },
+            { name: 'La Gloria', fee: 7000 },
+            { name: 'La Granja', fee: 7000 },
+            { name: 'La Palma', fee: 6000 },
+            { name: 'La Pradera', fee: 7000 },
+            { name: 'Las Viñas', fee: 6000 },
+            { name: 'Lacharme', fee: 6000 },
+            { name: 'Limonar', fee: 7000 },
+            { name: 'Mi Refugio', fee: 7000 },
+            { name: 'Minuto de Dios', fee: 6000 },
+            { name: 'Mogambo', fee: 8000 },
+            { name: 'Mocarí', fee: 8000 },
+            { name: 'Monteverde', fee: 7000 },
+            { name: 'Nueva Esperanza', fee: 7000 },
+            { name: 'P-5', fee: 7000 },
+            { name: 'Pasatiempo', fee: 7000 },
+            { name: 'Puente 1', fee: 5000 },
+            { name: 'Rancho Grande', fee: 5000 },
+            { name: 'República de Panamá', fee: 5000 },
+            { name: 'Risaralda', fee: 7000 },
+            { name: 'Río de Janeiro', fee: 5000 },
+            { name: 'San José', fee: 7000 },
+            { name: 'Santa Fe', fee: 6000 },
+            { name: 'Sucre', fee: 6000 },
+            { name: 'Vallejo', fee: 5000 },
+            { name: 'Villa Campestre', fee: 7000 },
+            { name: 'Villa Luz', fee: 6000 },
+            { name: 'Villa Margarita', fee: 7000 },
+            { name: 'Villa Melisa', fee: 7000 },
+            { name: 'Villa Nueva', fee: 6000 },
+            { name: 'Villa Real', fee: 6000 },
+            { name: '6 de Marzo', fee: 6000 },
         ];
 
         // Dynamic helper to match raw hex strings into localized human titles
@@ -1641,23 +1746,20 @@
         function updateCartUI() {
             const countLabel = document.getElementById('cartCountLabel');
             const itemsContainer = document.getElementById('cartItemsContainer');
-            const totalDisplay = document.getElementById('cartSubtotalDisplay');
 
             const totalUnits = shoppingCart.reduce((sum, item) => sum + item.quantity, 0);
             countLabel.innerText = totalUnits;
 
             if (shoppingCart.length === 0) {
                 itemsContainer.innerHTML = `<p class="empty-cart-message">Tu carrito está vacío.</p>`;
-                totalDisplay.innerText = `$ 0,00`;
+                updateOrderTotals();
                 return;
             }
 
             itemsContainer.innerHTML = '';
-            let aggregatedTotal = 0;
 
             shoppingCart.forEach(item => {
                 const itemCost = item.price * item.quantity;
-                aggregatedTotal += itemCost;
 
                 const row = document.createElement('div');
                 row.className = 'cart-item-row';
@@ -1687,7 +1789,33 @@
                 itemsContainer.appendChild(row);
             });
 
-            totalDisplay.innerText = `$ ${aggregatedTotal.toLocaleString('es-CO', { minimumFractionDigits: 2 })}`;
+            updateOrderTotals();
+        }
+
+        function getProductsTotal() {
+            return shoppingCart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        }
+
+        // The delivery fee only shows once the customer is filling in the delivery details
+        function updateOrderTotals() {
+            const formatPrice = value => `$ ${value.toLocaleString('es-CO', { minimumFractionDigits: 2 })}`;
+            const isCheckoutStep = document.querySelector('.cart-drawer').classList.contains('checkout-step');
+            const showDelivery = isCheckoutStep && !isPickupSelected();
+            const productsTotal = getProductsTotal();
+            const match = showDelivery ? findDeliveryNeighborhood() : null;
+            const hasNeighborhood = document.getElementById('checkoutNeighborhood').value.trim() !== '';
+
+            document.getElementById('productsSubtotalRow').hidden = !showDelivery;
+            document.getElementById('deliveryFeeRow').hidden = !showDelivery;
+            document.getElementById('productsSubtotalDisplay').innerText = formatPrice(productsTotal);
+            document.getElementById('deliveryFeeDisplay').innerText = match
+                ? formatPrice(match.fee)
+                : (hasNeighborhood ? 'Por confirmar' : 'Según tu barrio');
+
+            document.getElementById('cartTotalLabel').innerText = !showDelivery
+                ? 'Total estimado:'
+                : (match ? 'Total con domicilio:' : 'Total sin domicilio:');
+            document.getElementById('cartSubtotalDisplay').innerText = formatPrice(productsTotal + (match ? match.fee : 0));
         }
 
         function openCartDrawer() {
@@ -1712,6 +1840,7 @@
         function showCartStep() {
             document.querySelector('.cart-drawer').classList.remove('checkout-step');
             document.getElementById('cartDrawerTitle').innerText = 'Tu Carrito';
+            updateOrderTotals();
         }
 
         function showCheckoutStep() {
@@ -1721,6 +1850,7 @@
             }
             document.querySelector('.cart-drawer').classList.add('checkout-step');
             document.getElementById('cartDrawerTitle').innerText = 'Datos de entrega';
+            updateOrderTotals();
         }
 
         function setCheckoutError(errorId, message, input) {
@@ -1736,6 +1866,107 @@
             const isPickup = isPickupSelected();
             document.getElementById('deliveryFields').hidden = isPickup;
             document.getElementById('pickupNote').hidden = !isPickup;
+            updateOrderTotals();
+        }
+
+        // --- NEIGHBORHOOD FIELD: SUGGESTIONS & DELIVERY FEE ---
+        // Ignores case, accents and hyphens, so "mocari" finds "Mocarí" and "p5" finds "P-5"
+        function normalizeText(text) {
+            return text.normalize('NFD').replace(/[\u0300-\u036f-]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        // The fees are only valid in Montería (an empty city is assumed to be Montería)
+        function isOtherCity() {
+            const city = normalizeText(document.getElementById('checkoutCity').value);
+            return city !== '' && !city.includes('monteria');
+        }
+
+        // Returns the listed neighborhood the customer chose or typed in full, if any
+        function findDeliveryNeighborhood() {
+            if (isOtherCity()) return null;
+            const typed = normalizeText(document.getElementById('checkoutNeighborhood').value);
+            return DELIVERY_NEIGHBORHOODS.find(item => normalizeText(item.name) === typed) || null;
+        }
+
+        function getNeighborhoodSuggestions() {
+            if (isOtherCity()) return [];
+            const typed = normalizeText(document.getElementById('checkoutNeighborhood').value);
+            return DELIVERY_NEIGHBORHOODS.filter(item => normalizeText(item.name).includes(typed));
+        }
+
+        function openNeighborhoodList() {
+            const list = document.getElementById('neighborhoodList');
+            const suggestions = getNeighborhoodSuggestions();
+            if (suggestions.length === 0) return closeNeighborhoodList();
+
+            list.innerHTML = suggestions.map((item, index) => `
+                <li class="neighborhood-option" id="neighborhoodOption${index}" role="option" aria-selected="false" data-name="${item.name}">
+                    <span>${item.name}</span>
+                    <span>$ ${item.fee.toLocaleString('es-CO')}</span>
+                </li>
+            `).join('');
+            list.hidden = false;
+            list.scrollTop = 0;
+            list.scrollIntoView({ block: 'nearest' });
+
+            const input = document.getElementById('checkoutNeighborhood');
+            input.setAttribute('aria-expanded', 'true');
+            input.removeAttribute('aria-activedescendant');
+        }
+
+        function closeNeighborhoodList() {
+            const input = document.getElementById('checkoutNeighborhood');
+            document.getElementById('neighborhoodList').hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        }
+
+        function updateNeighborhoodFee() {
+            const hasNeighborhood = document.getElementById('checkoutNeighborhood').value.trim() !== '';
+            document.getElementById('neighborhoodHint').hidden =
+                !hasNeighborhood || Boolean(findDeliveryNeighborhood()) || getNeighborhoodSuggestions().length > 0;
+            updateOrderTotals();
+        }
+
+        function selectNeighborhood(name) {
+            const neighborhoodInput = document.getElementById('checkoutNeighborhood');
+            const cityInput = document.getElementById('checkoutCity');
+            neighborhoodInput.value = name;
+            setCheckoutError('checkoutNeighborhoodError', '', neighborhoodInput);
+            if (!cityInput.value.trim()) {
+                cityInput.value = 'Montería';
+                setCheckoutError('checkoutCityError', '', cityInput);
+            }
+            closeNeighborhoodList();
+            updateNeighborhoodFee();
+        }
+
+        function handleNeighborhoodKeys(e) {
+            const input = e.target;
+            const list = document.getElementById('neighborhoodList');
+
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (list.hidden) openNeighborhoodList();
+                const options = [...list.children];
+                if (list.hidden || options.length === 0) return;
+
+                const current = options.findIndex(option => option.getAttribute('aria-selected') === 'true');
+                const next = e.key === 'ArrowDown'
+                    ? (current + 1) % options.length
+                    : (current <= 0 ? options.length - 1 : current - 1);
+                options.forEach((option, index) => option.setAttribute('aria-selected', index === next ? 'true' : 'false'));
+                options[next].scrollIntoView({ block: 'nearest' });
+                input.setAttribute('aria-activedescendant', options[next].id);
+            } else if (e.key === 'Enter' && !list.hidden) {
+                const active = list.querySelector('[aria-selected="true"]');
+                if (active) {
+                    e.preventDefault();
+                    selectNeighborhood(active.dataset.name);
+                }
+            } else if (e.key === 'Escape') {
+                closeNeighborhoodList();
+            }
         }
 
         function submitCheckout(e) {
@@ -1776,11 +2007,9 @@
         function executeWhatsAppCheckoutRedirect({ isPickup, name, phone, address, neighborhood, city, paymentMethod }) {
             let messageBody = isPickup ? `🏪 *PASA A RECOGER* 🏪\n\n` : `🛵 *DOMICILIO* 🛵\n\n`;
             messageBody += `¡Hola Basicsy! 👋 Quisiera realizar el siguiente pedido:\n\n`;
-            let operationalTotal = 0;
 
             shoppingCart.forEach((item, index) => {
                 const rowTotal = item.price * item.quantity;
-                operationalTotal += rowTotal;
 
                 messageBody += `*${index + 1}. ${item.name.toUpperCase()}*\n`;
                 messageBody += `   • Talla: ${item.size.toUpperCase()}\n`;
@@ -1790,18 +2019,32 @@
             });
 
             messageBody += `=========================\n`;
-            messageBody += `*Total del Pedido:* $${operationalTotal.toLocaleString('es-CO')} COP\n\n`;
+            const productsTotal = getProductsTotal();
+            const match = isPickup ? null : findDeliveryNeighborhood();
+            if (isPickup) {
+                messageBody += `*Total del Pedido:* $${productsTotal.toLocaleString('es-CO')} COP\n\n`;
+            } else if (match) {
+                messageBody += `*Productos:* $${productsTotal.toLocaleString('es-CO')}\n`;
+                messageBody += `*Domicilio:* $${match.fee.toLocaleString('es-CO')}\n`;
+                messageBody += `*TOTAL CON DOMICILIO INCLUIDO:* $${(productsTotal + match.fee).toLocaleString('es-CO')} COP\n\n`;
+            } else {
+                messageBody += `*Productos:* $${productsTotal.toLocaleString('es-CO')}\n`;
+                messageBody += `*Domicilio:* Por confirmar\n`;
+                messageBody += `*TOTAL SIN DOMICILIO:* $${productsTotal.toLocaleString('es-CO')} COP\n\n`;
+            }
             if (!isPickup) {
                 messageBody += `*Nombre:* ${name}\n`;
                 messageBody += `*Teléfono:* ${phone}\n`;
                 messageBody += `*Dirección:* ${address}\n`;
-                messageBody += `*Barrio:* ${neighborhood}\n`;
+                messageBody += `*Barrio:* ${match ? match.name : neighborhood}\n`;
                 messageBody += `*Ciudad:* ${city}\n`;
             }
             messageBody += `*Método de pago:* ${paymentMethod}\n\n`;
             messageBody += isPickup
                 ? `¿Me podrían confirmar la disponibilidad de las prendas y la dirección exacta para recoger? ✨`
-                : `¿Me podrían confirmar la disponibilidad de las prendas y el envío? ✨`;
+                : (match
+                    ? `¿Me podrían confirmar la disponibilidad de las prendas y el envío? ✨`
+                    : `¿Me podrían confirmar la disponibilidad de las prendas y el valor del domicilio? ✨`);
 
             const targetLineNumber = "573046510623"; // Replace this with your store's WhatsApp number
             const encodedString = encodeURIComponent(messageBody);
@@ -1870,9 +2113,7 @@
 
             let filtered = globalProductsList;
 
-            if (currentCategory === 'christmas') {
-                filtered = filtered.filter(product => CHRISTMAS_DROP_IDS.includes(product.id));
-            } else if (currentCategory !== 'all') {
+            if (currentCategory !== 'all') {
                 filtered = filtered.filter(product => {
                     return product.category && product.category.toLowerCase().trim() === currentCategory;
                 });
@@ -2201,6 +2442,24 @@
             const input = document.getElementById(inputId);
             input.addEventListener('input', () => setCheckoutError(errorId, '', input));
         });
+
+        const neighborhoodField = document.getElementById('checkoutNeighborhood');
+        const neighborhoodList = document.getElementById('neighborhoodList');
+        neighborhoodField.addEventListener('focus', openNeighborhoodList);
+        neighborhoodField.addEventListener('click', openNeighborhoodList);
+        neighborhoodField.addEventListener('blur', closeNeighborhoodList);
+        neighborhoodField.addEventListener('keydown', handleNeighborhoodKeys);
+        neighborhoodField.addEventListener('input', () => {
+            openNeighborhoodList();
+            updateNeighborhoodFee();
+        });
+        neighborhoodList.addEventListener('mousedown', e => e.preventDefault()); // keeps the field focused while choosing
+        neighborhoodList.addEventListener('click', e => {
+            const option = e.target.closest('.neighborhood-option');
+            if (option) selectNeighborhood(option.dataset.name);
+        });
+        document.getElementById('checkoutCity').addEventListener('input', updateNeighborhoodFee);
+
         document.getElementById('paymentOptions').addEventListener('change', () => setCheckoutError('checkoutPaymentError', ''));
 
 
