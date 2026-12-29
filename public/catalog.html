@@ -1441,6 +1441,20 @@
 
                 <div id="deliveryFields">
                     <div class="checkout-field">
+                        <label class="checkout-label" for="checkoutName">Nombre</label>
+                        <input class="checkout-input" id="checkoutName" type="text" autocomplete="name"
+                            aria-describedby="checkoutNameError">
+                        <p class="checkout-error" id="checkoutNameError" role="alert"></p>
+                    </div>
+
+                    <div class="checkout-field">
+                        <label class="checkout-label" for="checkoutPhone">Teléfono</label>
+                        <input class="checkout-input" id="checkoutPhone" type="tel" autocomplete="tel"
+                            aria-describedby="checkoutPhoneError">
+                        <p class="checkout-error" id="checkoutPhoneError" role="alert"></p>
+                    </div>
+
+                    <div class="checkout-field">
                         <label class="checkout-label" for="checkoutAddress">Dirección</label>
                         <input class="checkout-input" id="checkoutAddress" type="text" autocomplete="street-address"
                             placeholder="Calle, número y apto" aria-describedby="checkoutAddressError">
@@ -1728,29 +1742,38 @@
             e.preventDefault();
 
             const isPickup = isPickupSelected();
+            const nameInput = document.getElementById('checkoutName');
+            const phoneInput = document.getElementById('checkoutPhone');
             const addressInput = document.getElementById('checkoutAddress');
             const neighborhoodInput = document.getElementById('checkoutNeighborhood');
             const cityInput = document.getElementById('checkoutCity');
             const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked');
+            const name = nameInput.value.trim();
+            const phone = phoneInput.value.trim();
+            const isPhoneValid = phone.replace(/\D/g, '').length >= 10; // Colombian numbers have 10 digits
             const address = addressInput.value.trim();
             const neighborhood = neighborhoodInput.value.trim();
             const city = cityInput.value.trim();
 
+            setCheckoutError('checkoutNameError', isPickup || name ? '' : 'Escribe tu nombre.', nameInput);
+            setCheckoutError('checkoutPhoneError', isPickup || isPhoneValid ? '' : 'Escribe un teléfono de 10 dígitos.', phoneInput);
             setCheckoutError('checkoutAddressError', isPickup || address ? '' : 'Escribe tu dirección de entrega.', addressInput);
             setCheckoutError('checkoutNeighborhoodError', isPickup || neighborhood ? '' : 'Escribe tu barrio.', neighborhoodInput);
             setCheckoutError('checkoutCityError', isPickup || city ? '' : 'Escribe tu ciudad.', cityInput);
             setCheckoutError('checkoutPaymentError', selectedPayment ? '' : 'Elige un método de pago.');
 
+            if (!isPickup && !name) return nameInput.focus();
+            if (!isPickup && !isPhoneValid) return phoneInput.focus();
             if (!isPickup && !address) return addressInput.focus();
             if (!isPickup && !neighborhood) return neighborhoodInput.focus();
             if (!isPickup && !city) return cityInput.focus();
             if (!selectedPayment) return document.querySelector('input[name="paymentMethod"]').focus();
 
-            executeWhatsAppCheckoutRedirect({ isPickup, address, neighborhood, city, paymentMethod: selectedPayment.value });
+            executeWhatsAppCheckoutRedirect({ isPickup, name, phone, address, neighborhood, city, paymentMethod: selectedPayment.value });
         }
 
         // --- WHATSAPP ORDER PROCESSING INTERACTION GATEWAY ---
-        function executeWhatsAppCheckoutRedirect({ isPickup, address, neighborhood, city, paymentMethod }) {
+        function executeWhatsAppCheckoutRedirect({ isPickup, name, phone, address, neighborhood, city, paymentMethod }) {
             let messageBody = isPickup ? `🏪 *PASA A RECOGER* 🏪\n\n` : `🛵 *DOMICILIO* 🛵\n\n`;
             messageBody += `¡Hola Basicsy! 👋 Quisiera realizar el siguiente pedido:\n\n`;
             let operationalTotal = 0;
@@ -1769,6 +1792,8 @@
             messageBody += `=========================\n`;
             messageBody += `*Total del Pedido:* $${operationalTotal.toLocaleString('es-CO')} COP\n\n`;
             if (!isPickup) {
+                messageBody += `*Nombre:* ${name}\n`;
+                messageBody += `*Teléfono:* ${phone}\n`;
                 messageBody += `*Dirección:* ${address}\n`;
                 messageBody += `*Barrio:* ${neighborhood}\n`;
                 messageBody += `*Ciudad:* ${city}\n`;
@@ -2172,7 +2197,7 @@
         document.getElementById('deliveryOptions').addEventListener('change', updateDeliveryType);
 
         // Clear each error as soon as the customer fixes it
-        [['checkoutAddress', 'checkoutAddressError'], ['checkoutNeighborhood', 'checkoutNeighborhoodError'], ['checkoutCity', 'checkoutCityError']].forEach(([inputId, errorId]) => {
+        [['checkoutName', 'checkoutNameError'], ['checkoutPhone', 'checkoutPhoneError'], ['checkoutAddress', 'checkoutAddressError'], ['checkoutNeighborhood', 'checkoutNeighborhoodError'], ['checkoutCity', 'checkoutCityError']].forEach(([inputId, errorId]) => {
             const input = document.getElementById(inputId);
             input.addEventListener('input', () => setCheckoutError(errorId, '', input));
         });
